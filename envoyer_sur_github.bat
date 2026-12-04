@@ -35,6 +35,13 @@ git add -A
 set "MSG=%~1"
 if "%MSG%"=="" set "MSG=Mise a jour du projet (%date%)"
 git commit -m "%MSG%" || echo (rien de nouveau a commiter)
+REM Recupere d'abord les modifications faites sur GitHub (ou par le binome), puis envoie
+git pull --rebase --autostash origin main
+if errorlevel 1 (
+    echo ==== CONFLIT : une meme ligne a ete modifiee des deux cotes. Demande de l'aide avant de continuer.
+    pause
+    exit /b 1
+)
 git push -u origin main
 
 echo.
