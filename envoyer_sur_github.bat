@@ -32,7 +32,9 @@ git config user.email >nul 2>&1 || git config user.email "mkh-dev@users.noreply.
 git remote get-url origin >nul 2>&1 || git remote add origin %REPO%
 
 git add -A
-git commit -m "Structure du projet, chargement et nettoyage des donnees, EDA" || echo (rien de nouveau a commiter)
+set "MSG=%~1"
+if "%MSG%"=="" set "MSG=Mise a jour du projet (%date%)"
+git commit -m "%MSG%" || echo (rien de nouveau a commiter)
 git push -u origin main
 
 echo.

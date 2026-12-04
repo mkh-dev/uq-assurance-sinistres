@@ -21,3 +21,5 @@ results/*.pkl
 Thumbs.db
 .vscode/
 .idea/
+setup_log.txt
+run_log.txt
