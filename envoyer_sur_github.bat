@@ -32,7 +32,8 @@ git config user.email >nul 2>&1 || git config user.email "mkh-dev@users.noreply.
 git remote get-url origin >nul 2>&1 || git remote add origin %REPO%
 
 REM Fichiers lourds ou personnels : jamais envoyes (voir .gitignore)
-git rm -r --cached --quiet --ignore-unmatch results/predictions setup_log.txt run_log.txt >nul 2>&1
+git rm -r --cached --ignore-unmatch "results/predictions"
+git rm --cached --ignore-unmatch setup_log.txt run_log.txt
 git add -A
 set "MSG=%~1"
 if "%MSG%"=="" set "MSG=Mise a jour du projet (%date%)"
