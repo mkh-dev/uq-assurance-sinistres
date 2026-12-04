@@ -15,5 +15,6 @@ dependencies:
   - pytest
   - pymc>=5.20
   - arviz
+  - streamlit         # interface (app/app.py)
 variables:
   PYTHONNOUSERSITE: "1"   # ignore les paquets pip --user du Python systeme (sinon vieux NumPy 1.x charge a la place)

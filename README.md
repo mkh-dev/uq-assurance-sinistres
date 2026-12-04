@@ -60,12 +60,25 @@ Puis ouvrir les notebooks dans l'ordre (`jupyter notebook`) :
 
 La graine aléatoire est fixée dans `src/config.py` (`SEED = 42`) et utilisée partout.
 
+## Interface (démo)
+
+```bash
+streamlit run app/app.py      # Windows : double-cliquer sur lancer_interface.bat
+```
+
+L'application s'ouvre dans le navigateur (http://localhost:8501) :
+- **Simulateur** : on choisit un profil d'assuré (âge, bonus-malus, véhicule, région…) et l'application affiche son risque de sinistre, son coût attendu et sa **fourchette de coût garantie par prédiction conforme** (brute, CQR log, Mondrian par âge), avec la couverture souhaitée (80 à 95 %) ;
+- **Calibration**, **Prédiction conforme**, **Distribution shift** : les tableaux et figures produits par les notebooks 04 à 06.
+
+Le simulateur utilise le GLM fréquence × sévérité (`src/demo.py`) ; les onglets de résultats lisent `results/`.
+
 ## Structure du projet
 
 ```
 ├── data/
 │   ├── raw/                 # données brutes (téléchargées automatiquement, non versionnées)
 │   └── processed/
+├── app/app.py               # interface Streamlit (simulateur + résultats)
 ├── notebooks/               # un notebook par étape, à exécuter dans l'ordre
 ├── src/
 │   ├── config.py            # chemins, graine, constantes de nettoyage
@@ -76,6 +89,7 @@ La graine aléatoire est fixée dans `src/config.py` (`SEED = 42`) et utilisée 
 │   ├── calibration.py       # fiabilité, ECE, Brier, NLL, temperature / Platt scaling, PIT
 │   ├── conformal.py         # split conformal, CQR, Mondrian, conforme pondéré
 │   ├── shift.py             # analyse des scénarios de distribution shift
+│   ├── demo.py              # calculs du simulateur de l'interface
 │   └── plots_uq.py          # figures des notebooks 04 à 06
 ├── tests/                   # tests automatiques (pytest)
 ├── results/
@@ -124,7 +138,8 @@ s'obtiennent avec `split_data(df)`, `make_shift_split(df, "region")` et `make_sh
 | `sev_shape` | forme de la loi Gamma prédite (permet le PIT exact) | optionnel |
 | `p_claim_sd` | écart-type a posteriori de p_claim (incertitude épistémique) | optionnel (bayésien) |
 
-`src.predictions.save(df_pred, "glm", "test")` vérifie le format avant d'écrire. Les notebooks 04 à 06
+`src.predictions.save(df_pred, "glm", "test")` vérifie le format avant d'écrire. Ces fichiers (~130 Mo) ne sont
+pas envoyés sur GitHub : chacun les regénère en exécutant les notebooks 02/03 et `python -m src.models_baseline`. Les notebooks 04 à 06
 détectent automatiquement tous les modèles présents.
 
 ## Choix de prétraitement (justifiés dans le rapport)
