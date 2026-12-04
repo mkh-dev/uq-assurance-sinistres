@@ -13,6 +13,8 @@ __pycache__/
 venv/
 
 # Résultats lourds (les figures, elles, sont versionnées)
+# prédictions : ~130 Mo, regénérées par les notebooks 02/03 et `python -m src.models_baseline`
+results/predictions/
 results/*.nc
 results/*.pkl
 
