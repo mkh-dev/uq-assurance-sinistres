@@ -42,7 +42,10 @@ Toutes les commandes se lancent depuis la racine du projet.
 python -m pytest -q        # 1. vérifie que le code fonctionne (sans télécharger les données)
 python -m src.data         # 2. charge, nettoie, découpe et affiche les chiffres clés
 python -m src.eda          # 3. génère les figures de l'analyse exploratoire dans results/figures/
+python -m src.models_baseline   # 4. GLM provisoire : écrit des prédictions dans results/predictions/
 ```
+
+Sous Windows, `lancer_ma_partie.bat` fait les étapes 1 à 4 puis exécute tous les notebooks (résultats enregistrés dans les notebooks et dans `results/`).
 
 Puis ouvrir les notebooks dans l'ordre (`jupyter notebook`) :
 
@@ -51,9 +54,9 @@ Puis ouvrir les notebooks dans l'ordre (`jupyter notebook`) :
 | `01_exploration_donnees.ipynb` | Données, nettoyage, analyse exploratoire | Membre 1 | ✅ |
 | `02_modele_classique.ipynb` | GLM Poisson + Gamma (baseline) | Membre 2 | ⏳ |
 | `03_modele_bayesien.ipynb` | PyMC : MCMC vs VI, diagnostics | Membre 2 | ⏳ |
-| `04_calibration.ipynb` | Fiabilité, ECE, Brier, NLL, temperature scaling, PIT | Membre 1 | ⏳ |
-| `05_conformal.ipynb` | Intervalles conformes, couverture | Membre 1 | ⏳ |
-| `06_distribution_shift.ipynb` | Évaluation OOD | Membre 1 | ⏳ |
+| `04_calibration.ipynb` | Fiabilité, ECE, Brier, NLL, temperature scaling, PIT | Membre 1 | ✅ |
+| `05_conformal.ipynb` | Intervalles conformes, couverture | Membre 1 | ✅ |
+| `06_distribution_shift.ipynb` | Évaluation OOD | Membre 1 | ✅ |
 
 La graine aléatoire est fixée dans `src/config.py` (`SEED = 42`) et utilisée partout.
 
@@ -67,7 +70,13 @@ La graine aléatoire est fixée dans `src/config.py` (`SEED = 42`) et utilisée 
 ├── src/
 │   ├── config.py            # chemins, graine, constantes de nettoyage
 │   ├── data.py              # chargement, nettoyage, cibles, découpages train/calib/test et OOD
-│   └── eda.py               # figures de l'analyse exploratoire
+│   ├── eda.py               # figures de l'analyse exploratoire
+│   ├── predictions.py       # format commun des prédictions (lien modèles <-> évaluation)
+│   ├── models_baseline.py   # GLM provisoire fréquence x sévérité
+│   ├── calibration.py       # fiabilité, ECE, Brier, NLL, temperature / Platt scaling, PIT
+│   ├── conformal.py         # split conformal, CQR, Mondrian, conforme pondéré
+│   ├── shift.py             # analyse des scénarios de distribution shift
+│   └── plots_uq.py          # figures des notebooks 04 à 06
 ├── tests/                   # tests automatiques (pytest)
 ├── results/
 │   └── figures/             # toutes les figures du rapport
@@ -96,6 +105,27 @@ shift = make_shift_split(splits["full"], kind="region")   # {"train", "calib", "
 ```
 
 Cibles disponibles : `ClaimNb`, `Exposure`, `ClaimAmount`, `HasClaim`, `Frequency`, `AvgClaimAmount`, `PurePremium`.
+
+## Format des prédictions (lien entre les modèles et l'évaluation)
+
+Chaque modèle écrit un CSV par découpage : `results/predictions/{modele}_{split}.csv`
+(`modele` = `glm`, `bayes_nuts`, `bayes_advi`… ; `split` = `calib`, `test`, `calib_shift`, `test_id`, `test_ood`,
+et optionnellement `calib_shift_age`, `test_id_age`, `test_ood_age`). Les découpages correspondants
+s'obtiennent avec `split_data(df)`, `make_shift_split(df, "region")` et `make_shift_split(df, "age")`.
+
+| Colonne | Contenu | |
+|---|---|---|
+| `IDpol` | identifiant du contrat | obligatoire |
+| `p_claim` | P(au moins un sinistre sur la période) = 1 − exp(−mu_freq) | obligatoire |
+| `mu_freq` | nombre de sinistres attendu sur la période (Exposure inclus) | obligatoire |
+| `mu_sev` | coût moyen attendu d'un sinistre (€) | obligatoire |
+| `sev_q05`, `sev_q50`, `sev_q95` | quantiles prédits du coût d'UN sinistre | obligatoire |
+| `mu_pp` | prime pure annuelle = (mu_freq / Exposure) × mu_sev | obligatoire |
+| `sev_shape` | forme de la loi Gamma prédite (permet le PIT exact) | optionnel |
+| `p_claim_sd` | écart-type a posteriori de p_claim (incertitude épistémique) | optionnel (bayésien) |
+
+`src.predictions.save(df_pred, "glm", "test")` vérifie le format avant d'écrire. Les notebooks 04 à 06
+détectent automatiquement tous les modèles présents.
 
 ## Choix de prétraitement (justifiés dans le rapport)
 
