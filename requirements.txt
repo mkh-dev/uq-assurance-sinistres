@@ -10,3 +10,4 @@ pytest
 # Partie bayésienne (installer de préférence avec conda, voir README)
 pymc>=5.20
 arviz>=0.17
+streamlit

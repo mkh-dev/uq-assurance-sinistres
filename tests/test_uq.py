@@ -146,3 +146,18 @@ def test_gamma_shape_mle_recovers_true_shape():
     for k in [0.5, 1.5, 4.0]:
         r = rng.gamma(k, 1 / k, 50_000)
         assert models_baseline.gamma_shape_mle(r) == pytest.approx(k, rel=0.05)
+
+
+def test_demo_simulator():
+    from src import demo
+    f, s = fake_raw(30000, seed=2)
+    df = data.add_features(data.add_targets(data.clean_and_merge(f, s)))
+    sim = demo.Simulator(df)
+    out = sim.predict({"DrivAge": 19, "Region": "R11"}, alpha=0.1)
+    assert 0 < out["p_claim"] < 1 and out["mu_sev"] > 0
+    assert out["age_bin"] == "18-20"
+    for lo, hi in out["intervals"].values():
+        assert 0 <= lo < hi
+    # plus on demande de couverture, plus la fourchette conforme est large
+    w = lambda a: np.subtract(*sim.predict({}, a)["intervals"]["Prédiction conforme (CQR log)"][::-1])
+    assert w(0.05) > w(0.2)
