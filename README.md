@@ -1,7 +1,7 @@
 # Prédiction du coût de sinistre avec quantification de l'incertitude
 
-**Projet de groupe — Probabilistic Machine Learning and Uncertainty Quantification (MSc2 AI, ECE 2026/2027)**
-Sujet 14 — Assurance : prédiction du coût de sinistre avec intervalles de prédiction conforme.
+**Probabilistic Machine Learning and Uncertainty Quantification (MSc2 AI, ECE 2026/2027)**
+Assurance : prédiction du coût de sinistre avec intervalles de prédiction conforme.
 
 ## Objectif
 
