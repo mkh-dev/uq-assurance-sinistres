@@ -1,0 +1,23 @@
+# Données (trop lourdes pour GitHub, retéléchargées automatiquement)
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Résultats lourds (les figures, elles, sont versionnées)
+results/*.nc
+results/*.pkl
+
+# Système
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

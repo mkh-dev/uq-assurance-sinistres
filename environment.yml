@@ -1,0 +1,19 @@
+name: uq-assurance
+channels:
+  - conda-forge
+  - nodefaults
+dependencies:
+  - python=3.11
+  - numpy>=2         # PyTensor (moteur de PyMC) exige NumPy 2
+  - pandas
+  - scipy
+  - scikit-learn
+  - matplotlib-base   # version sans interface graphique Qt (evite les conflits sous Windows)
+  - seaborn-base
+  - ipykernel         # pour utiliser l'environnement dans Jupyter / VS Code
+  - notebook
+  - pytest
+  - pymc>=5.20
+  - arviz
+variables:
+  PYTHONNOUSERSITE: "1"   # ignore les paquets pip --user du Python systeme (sinon vieux NumPy 1.x charge a la place)

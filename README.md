@@ -1,0 +1,115 @@
+# Prédiction du coût de sinistre avec quantification de l'incertitude
+
+**Projet de groupe — Probabilistic Machine Learning and Uncertainty Quantification (MSc2 AI, ECE 2026/2027)**
+Sujet 14 — Assurance : prédiction du coût de sinistre avec intervalles de prédiction conforme.
+
+## Objectif
+
+À partir du jeu de données *French Motor Third-Party Liability* (freMTPL2, ~678 000 contrats d'assurance auto), on prédit le **coût annuel d'un assuré** et on quantifie l'**incertitude** de cette prédiction :
+
+1. **Régression classique** (GLM fréquence Poisson × sévérité Gamma, estimés par maximum de vraisemblance)
+2. **Régression bayésienne** (même modèle avec priors et effets hiérarchiques par région, PyMC) : inférence **MCMC (NUTS)** vs **variationnelle (ADVI)**
+3. **Intervalles de prédiction conforme** calculés après coup sur un jeu de calibration (split conformal, CQR), avec évaluation de la **couverture empirique**
+4. **Calibration** (diagramme de fiabilité, ECE, Brier, NLL, PIT) et **distribution shift** (nouvelle région, jeunes conducteurs, zones denses)
+
+## Installation
+
+**Option A : conda (recommandé, surtout sous Windows à cause de PyMC)**
+```bash
+conda env create -f environment.yml
+conda activate uq-assurance
+```
+
+**Option B : pip**
+```bash
+python -m venv .venv
+.venv\Scripts\activate          # Windows  (Linux/Mac : source .venv/bin/activate)
+pip install -r requirements.txt
+```
+
+**Option C : Google Colab** : cloner le repo, puis `pip install pymc arviz`.
+
+## Données
+
+Rien à télécharger à la main : au premier lancement, les deux tables sont récupérées depuis OpenML (id 41214 et 41215) et mises en cache dans `data/raw/`.
+Si OpenML est inaccessible, placer `freMTPL2freq.csv` et `freMTPL2sev.csv` dans `data/raw/` : ils seront utilisés en priorité.
+
+## Reproduire les résultats
+
+Toutes les commandes se lancent depuis la racine du projet.
+
+```bash
+python -m pytest -q        # 1. vérifie que le code fonctionne (sans télécharger les données)
+python -m src.data         # 2. charge, nettoie, découpe et affiche les chiffres clés
+python -m src.eda          # 3. génère les figures de l'analyse exploratoire dans results/figures/
+```
+
+Puis ouvrir les notebooks dans l'ordre (`jupyter notebook`) :
+
+| Notebook | Contenu | Responsable | État |
+|---|---|---|---|
+| `01_exploration_donnees.ipynb` | Données, nettoyage, analyse exploratoire | Membre 1 | ✅ |
+| `02_modele_classique.ipynb` | GLM Poisson + Gamma (baseline) | Membre 2 | ⏳ |
+| `03_modele_bayesien.ipynb` | PyMC : MCMC vs VI, diagnostics | Membre 2 | ⏳ |
+| `04_calibration.ipynb` | Fiabilité, ECE, Brier, NLL, temperature scaling, PIT | Membre 1 | ⏳ |
+| `05_conformal.ipynb` | Intervalles conformes, couverture | Membre 1 | ⏳ |
+| `06_distribution_shift.ipynb` | Évaluation OOD | Membre 1 | ⏳ |
+
+La graine aléatoire est fixée dans `src/config.py` (`SEED = 42`) et utilisée partout.
+
+## Structure du projet
+
+```
+├── data/
+│   ├── raw/                 # données brutes (téléchargées automatiquement, non versionnées)
+│   └── processed/
+├── notebooks/               # un notebook par étape, à exécuter dans l'ordre
+├── src/
+│   ├── config.py            # chemins, graine, constantes de nettoyage
+│   ├── data.py              # chargement, nettoyage, cibles, découpages train/calib/test et OOD
+│   └── eda.py               # figures de l'analyse exploratoire
+├── tests/                   # tests automatiques (pytest)
+├── results/
+│   └── figures/             # toutes les figures du rapport
+├── rapport/                 # rapport technique (PDF final)
+├── environment.yml
+├── requirements.txt
+└── README.md
+```
+
+## Utilisation de `src/data.py` (pour toute l'équipe)
+
+```python
+from src.data import load_dataset, make_shift_split, get_preprocessor, subsample, severity_subset
+
+splits = load_dataset()                     # {"full", "train", "calib", "test"}
+train, calib, test = splits["train"], splits["calib"], splits["test"]
+
+pre = get_preprocessor()                    # one-hot + standardisation
+X_train = pre.fit_transform(train)          # fit UNIQUEMENT sur train
+X_test = pre.transform(test)
+
+train_small = subsample(train, 50_000)      # pour PyMC (MCMC trop lent sur tout le jeu)
+train_sev = severity_subset(train)          # contrats sinistrés seulement (modèle Gamma)
+
+shift = make_shift_split(splits["full"], kind="region")   # {"train", "calib", "test_id", "test_ood"}
+```
+
+Cibles disponibles : `ClaimNb`, `Exposure`, `ClaimAmount`, `HasClaim`, `Frequency`, `AvgClaimAmount`, `PurePremium`.
+
+## Choix de prétraitement (justifiés dans le rapport)
+
+- Une ligne = un contrat ; les sinistres de la table sévérité sont sommés par contrat.
+- Exposition écrêtée à 1 an, nombre de sinistres écrêté à 4.
+- Contrats avec `ClaimNb > 0` mais sans montant connu : `ClaimNb` mis à 0 (sévérité inconnue).
+- Chaque sinistre est écrêté à 200 000 € (montant brut conservé dans `ClaimAmountRaw`).
+- Âges (conducteur, véhicule) et bonus-malus découpés en classes : effets non linéaires.
+- `log(Density)` : la densité varie de 1 à 27 000 habitants/km².
+- Découpage 60 / 20 / 20 stratifié sur la présence de sinistre.
+
+## Équipe
+
+| Membre | Parties |
+|---|---|
+| Membre 1 | Données, calibration, prédiction conforme, distribution shift, reproductibilité, slides |
+| Membre 2 | Modélisation probabiliste, GLM classique, PyMC (MCMC / VI), comparaison des méthodes, analyse critique |
