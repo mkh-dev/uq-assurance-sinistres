@@ -6,6 +6,8 @@ REM ======================================================================
 chcp 65001 >nul
 cd /d "%~dp0"
 set "LOG=%~dp0setup_log.txt"
+REM Ne jamais melanger avec les paquets "pip --user" du Python installe sur Windows
+set "PYTHONNOUSERSITE=1"
 echo ==== DEBUT %date% %time% > "%LOG%"
 
 echo.
@@ -68,7 +70,7 @@ if errorlevel 1 (
     pause
     exit /b 1
 )
-call "%CONDA%" run -n uq-assurance python -m ipykernel install --user --name uq-assurance --display-name "Python (uq-assurance)" >> "%LOG%" 2>&1
+call "%CONDA%" run -n uq-assurance python -m ipykernel install --user --name uq-assurance --display-name "Python (uq-assurance)" --env PYTHONNOUSERSITE 1 >> "%LOG%" 2>&1
 echo ==== ENVIRONNEMENT OK >> "%LOG%"
 
 set "RUN=call "%CONDA%" run --no-capture-output -n uq-assurance"
@@ -77,7 +79,7 @@ REM --- 3. Versions ----------------------------------------------------
 echo.
 echo [3/5] Verification des versions...
 echo ==== VERSIONS >> "%LOG%"
-%RUN% python -c "import sys, numpy, pandas, sklearn, pymc, arviz; print(sys.version); print('numpy', numpy.__version__, '| pandas', pandas.__version__, '| sklearn', sklearn.__version__, '| pymc', pymc.__version__, '| arviz', arviz.__version__)" >> "%LOG%" 2>&1
+%RUN% python -c "import sys, numpy, pandas, sklearn, pymc, arviz; print(sys.version); print('numpy', numpy.__version__, numpy.__file__, '| pandas', pandas.__version__, '| sklearn', sklearn.__version__, '| pymc', pymc.__version__, '| arviz', arviz.__version__)" >> "%LOG%" 2>&1
 
 REM --- 4. Tests -------------------------------------------------------
 echo [4/5] Tests automatiques...
