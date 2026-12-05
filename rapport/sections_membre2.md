@@ -92,6 +92,14 @@ et la moyenne des effets régionaux ($\sigma_v \approx 0{,}25$). C'est suffisant
 de tirages le corrigerait. Les traces se superposent (figure 21). L'ELBO d'ADVI se stabilise bien avant les 30 000
 itérations (figure 22).
 
+**Vérification a posteriori (*posterior predictive check*, figure 26).** On simule 200 jeux de données à partir de
+la loi a posteriori NUTS sur les contrats d'entraînement. Fréquence : les nombres de contrats à 0, 1 et 3+ sinistres
+observés tombent dans l'intervalle à 90 % des simulations, mais les contrats à 2 sinistres sont sous-estimés
+(96 observés contre [52 ; 80] simulés) : il reste de la sur-dispersion. Sévérité : 42,7 % des contrats sinistrés ont
+un coût moyen entre 1 100 et 1 250 €, contre 3,8 % dans les simulations ; la Gamma est trop dispersée au centre
+(quartiles simulés 447-2 694 € contre 715-1 228 € observés) et trop légère dans la queue (quantile 99 % : 10 780 €
+contre 16 323 €).
+
 ### 4.2 NUTS contre ADVI
 
 Les moyennes a posteriori concordent ; les écarts-types d'ADVI sont un peu plus petits en médiane (ratio ADVI/NUTS =
@@ -149,25 +157,29 @@ sous shift, l'incertitude épistémique d'ADVI augmente moins que celle de NUTS 
    un modèle Tweedie ou un modèle joint permettrait de le tester.
 2. **La loi Gamma est mal adaptée à la sévérité.** Un grand nombre de sinistres valent presque exactement 1 172 €
    (indemnisation forfaitaire) et la queue est lourde (le 1 % des plus gros sinistres représente 29 % du coût).
-   La Gamma lisse ne reproduit ni ce pic ni cette queue (figure 19) : les quantiles à 5 % et 95 % couvrent 95 %
+   La Gamma lisse ne reproduit ni ce pic ni cette queue (figures 19 et 26 : 42,7 % des contrats
+   sinistrés entre 1 100 et 1 250 €, contre 3,8 % simulés) : les quantiles à 5 % et 95 % couvrent 95 %
    des sinistres au lieu de 90 %. Un mélange (masse en 1 172 € + Gamma + Pareto pour la queue) serait plus fidèle ;
    la prédiction conforme corrige la couverture sans changer de loi (notebook 05).
-3. **Écrêtage à 200 000 €.** Il stabilise l'estimation mais sous-estime le coût des sinistres extrêmes, ceux qui
+3. **Sur-dispersion de la fréquence.** Le *posterior predictive check* sous-estime les contrats à 2 sinistres :
+   la Poisson suppose variance = moyenne, alors qu'une hétérogénéité non observée entre assurés subsiste. Une loi
+   binomiale négative ou un effet aléatoire par assuré la représenterait.
+4. **Écrêtage à 200 000 €.** Il stabilise l'estimation mais sous-estime le coût des sinistres extrêmes, ceux qui
    pèsent le plus pour un assureur.
-4. **Sous-échantillon pour le MCMC.** NUTS n'utilise que 50 000 contrats sur 406 794 pour la fréquence : son
+5. **Sous-échantillon pour le MCMC.** NUTS n'utilise que 50 000 contrats sur 406 794 pour la fréquence : son
    incertitude épistémique est donc surestimée par rapport à un modèle sur tout le train (≈ $\sqrt 8 \approx 2{,}8$ fois).
    La comparaison avec le GLM complet mélange l'effet de la méthode et celui de la taille des données ; d'où la ligne
    « GLM fréquence (50 000) ».
-5. **ADVI mean-field** sous-estime la variance de l'intercept et des hyperparamètres $\sigma$ (et la valeur de $\sigma_v$) :
+6. **ADVI mean-field** sous-estime la variance de l'intercept et des hyperparamètres $\sigma$ (et la valeur de $\sigma_v$) :
    en distribution son `p_claim_sd` reste comparable à NUTS, mais sous shift son signal d'alerte est 5 fois plus faible. Une approximation *full-rank* ou un flot normalisant
    corrigerait en partie, pour un coût plus élevé.
-6. **Seule la région est hiérarchique.** Une classe d'âge jamais vue reçoit l'effet de la référence, sans hausse
-   d'incertitude. Des effets lisses (splines, processus gaussien sur l'âge) ou hiérarchiques sur toutes les
+7. **Seule la région est hiérarchique.** Une classe d'âge jamais vue reçoit l'effet de la référence ; l'incertitude
+   n'augmente qu'à travers les autres variables, sans que le modèle sache que l'âge est hors du train. Des effets lisses (splines, processus gaussien sur l'âge) ou hiérarchiques sur toutes les
    variables catégorielles étendraient la protection.
-7. **Approximation de la loi prédictive de sévérité** par une Gamma (moment matching) : négligeable ici car la part
+8. **Approximation de la loi prédictive de sévérité** par une Gamma (moment matching) : négligeable ici car la part
    épistémique est faible devant la part aléatoire ($k \approx 0{,}8$), mais à vérifier sur de petits échantillons.
-8. **Incertitude épistémique ≠ calibration.** Les modèles bayésiens ne sont pas mieux calibrés que le GLM en moyenne
+9. **Incertitude épistémique ≠ calibration.** Les modèles bayésiens ne sont pas mieux calibrés que le GLM en moyenne
    (même ECE) ; ils apportent une information supplémentaire par contrat, utile pour détecter certaines
    extrapolations. Les garanties de couverture sans hypothèse de modèle viennent de la prédiction conforme.
-9. **Reproductibilité.** Graine fixée partout ; les résultats NUTS peuvent varier très légèrement selon la plateforme
+10. **Reproductibilité.** Graine fixée partout ; les résultats NUTS peuvent varier très légèrement selon la plateforme
    et la version de PyMC/nutpie (PyMC 6.4 et ArviZ 1.3 dans nos tests ; le code accepte aussi PyMC 5).

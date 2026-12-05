@@ -234,6 +234,22 @@ class BayesFreqSev:
             }))
         return pd.concat(out, ignore_index=True)
 
+    def posterior_draws(self, df: pd.DataFrame, n_draws: int = 200):
+        """Tirages a posteriori, par contrat, de la fréquence annuelle lambda, du coût moyen mu
+        et de la forme k (pour les posterior predictive checks). Formes : (n_draws, n_contrats)."""
+        d = self.draws_
+        idx = np.arange(min(n_draws, len(d["a0"])))
+        rng = np.random.default_rng(self.seed)
+        X = self.pre_.transform(_as_str(df))
+        reg = self._region_index(df)
+        new_u = rng.normal(size=len(idx)) * d["s_u"][idx]
+        new_v = rng.normal(size=len(idx)) * d["s_v"][idx]
+        U = np.where(reg[None, :] >= 0, d["u"][idx][:, np.maximum(reg, 0)], new_u[:, None])
+        V = np.where(reg[None, :] >= 0, d["v"][idx][:, np.maximum(reg, 0)], new_v[:, None])
+        lam = np.exp(d["a0"][idx, None] + d["a"][idx] @ X.T + U)
+        mu = np.exp(d["b0"][idx, None] + d["b"][idx] @ X.T + V)
+        return lam, mu, d["k"][idx]
+
     # ------------------------------------------------------------------ diagnostics
     def summary(self, var_names=None) -> pd.DataFrame:
         import arviz as az
