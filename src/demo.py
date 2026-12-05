@@ -90,3 +90,14 @@ class Simulator:
     def density_curve(self, mu: float, x_max: float, n: int = 400):
         x = np.linspace(1, x_max, n)
         return x, stats.gamma.pdf(x, a=self.shape, scale=mu / self.shape)
+
+
+# ---------------------------------------------------------------------------
+# Courbes "et si..." : un paramètre du profil varie, les autres restent fixes
+# ---------------------------------------------------------------------------
+def sensitivity(sim: Simulator, profile: dict, var: str, values) -> pd.DataFrame:
+    rows = pd.concat([sim.profile_frame({**profile, var: v}) for v in values])
+    rows.index = pd.Index(range(len(rows)), name="IDpol")
+    pred = sim.model.predict(rows)
+    return pd.DataFrame({var: list(values), "p_claim": pred["p_claim"].to_numpy(),
+                         "mu_sev": pred["mu_sev"].to_numpy(), "prime_pure": pred["mu_pp"].to_numpy()})

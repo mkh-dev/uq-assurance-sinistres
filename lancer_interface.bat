@@ -20,7 +20,7 @@ set "CONDA=%CONDA_ROOT%\condabin\conda.bat"
 call "%CONDA%" run -n uq-assurance python -c "import streamlit" >nul 2>&1
 if errorlevel 1 (
     echo Installation de Streamlit (une seule fois, 1 a 3 minutes^)...
-    call "%CONDA%" install -n uq-assurance -c conda-forge streamlit -y
+    call "%CONDA%" install -n uq-assurance -c conda-forge --override-channels streamlit -y
 )
 
 echo.
