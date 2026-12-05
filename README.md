@@ -70,10 +70,13 @@ streamlit run app/app.py      # Windows : double-cliquer sur lancer_interface.ba
 ```
 
 L'application s'ouvre dans le navigateur (http://localhost:8501) :
-- **Simulateur** : on choisit un profil d'assuré (âge, bonus-malus, véhicule, région…) et l'application affiche son risque de sinistre, son coût attendu et sa **fourchette de coût garantie par prédiction conforme** (brute, CQR log, Mondrian par âge), avec la couverture souhaitée (80 à 95 %) ;
-- **Calibration**, **Prédiction conforme**, **Distribution shift** : les tableaux et figures produits par les notebooks 04 à 06.
+- **Simulateur** : on choisit un profil d'assuré (âge, bonus-malus, véhicule, région…) ; l'application affiche son risque de sinistre, son coût attendu et sa **fourchette de coût garantie par prédiction conforme** (brute, CQR log, Mondrian par âge, couverture de 80 à 95 %), ainsi que l'évolution du risque selon l'âge et de la prime selon le bonus-malus ;
+- **Calibration** (interactif) : diagramme de fiabilité par modèle, avec ou sans temperature / Platt scaling ;
+- **Prédiction conforme** (interactif) : couverture visée réglable, méthodes au choix, couverture par tranche d'âge recalculée en direct ;
+- **Distribution shift** (interactif) : jeunes conducteurs ou Île-de-France, couverture avant et après pondération.
 
-Le simulateur utilise le GLM fréquence × sévérité (`src/demo.py`) ; les onglets de résultats lisent `results/`.
+Les onglets détectent automatiquement les modèles présents dans `results/predictions/`.
+Code : `app/app.py` (pages), `app/style.py` (identité visuelle), `app/charts.py` (graphiques SVG), `app/analytics.py` (calculs).
 
 ## Structure du projet
 
@@ -81,7 +84,7 @@ Le simulateur utilise le GLM fréquence × sévérité (`src/demo.py`) ; les ong
 ├── data/
 │   ├── raw/                 # données brutes (téléchargées automatiquement, non versionnées)
 │   └── processed/
-├── app/app.py               # interface Streamlit (simulateur + résultats)
+├── app/                     # interface Streamlit (app.py, style.py, charts.py, analytics.py)
 ├── notebooks/               # un notebook par étape, à exécuter dans l'ordre
 ├── src/
 │   ├── config.py            # chemins, graine, constantes de nettoyage

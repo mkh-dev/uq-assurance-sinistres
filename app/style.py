@@ -60,14 +60,20 @@ h1, h2, h3, h4 {{ font-family: 'Archivo', sans-serif !important; font-stretch: 1
 .gauge .avg {{ position: absolute; top: -7px; width: 2px; height: 24px; background: {INK}; }}
 .gauge .avg span {{ position: absolute; top: -21px; left: -60px; width: 120px; text-align: center; font-size: .75rem; color: {INK}; white-space: nowrap; }}
 .gauge .me {{ position: absolute; top: -5px; width: 20px; height: 20px; margin-left: -10px; border-radius: 50%;
-  background: {FOREST}; border: 3px solid #F7FAF4; box-shadow: 0 0 0 1.5px {FOREST}; }}
+  background: {FOREST}; border: 3px solid #F7FAF4; box-shadow: 0 0 0 1.5px {FOREST};
+  animation: slide .9s cubic-bezier(.2,.8,.2,1) both; }}
+@keyframes slide {{ from {{ left: 0; }} }}
 .gauge-scale {{ display: flex; justify-content: space-between; font-size: .75rem; color: #5B6E63; }}
 
 /* rubriques de l'attestation */
 .fields {{ display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1.5px solid {FOREST}; border-bottom: 1px solid {SAGE}; margin: 0 4px 34px; }}
 .field {{ padding: 16px 22px 18px; }}
 .field + .field {{ border-left: 1px solid {SAGE}; }}
-.field .k {{ font-size: .88rem; color: #4A5D52; }}
+.field .k {{ font-size: .88rem; color: #4A5D52; display: flex; align-items: center; gap: 8px; }}
+.field .k svg {{ width: 24px; height: 24px; flex: none; }}
+.cert .title {{ display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }}
+.cert .title svg {{ width: 64px; height: 34px; flex: none; }}
+.cert .title h1 {{ margin: 0; }}
 .field .v {{ font-size: 2.05rem; font-weight: 700; margin: 2px 0 2px; color: {INK}; }}
 .field .d {{ font-size: .84rem; }}
 .up {{ color: {STAMP}; }} .down {{ color: {FOREST}; }}
@@ -80,7 +86,11 @@ h1, h2, h3, h4 {{ font-family: 'Archivo', sans-serif !important; font-stretch: 1
 .row {{ position: relative; height: 58px; }}
 .row .name {{ position: absolute; left: -240px; width: 226px; top: 14px; font-size: .92rem; line-height: 1.2; }}
 .row .name small {{ display: block; color: #5B6E63; font-size: .78rem; }}
-.band {{ position: absolute; top: 18px; height: 16px; border-radius: 2px; }}
+.band {{ position: absolute; top: 18px; height: 16px; border-radius: 2px; transform-origin: left center;
+  animation: grow .7s cubic-bezier(.2,.8,.2,1) both; }}
+.row:nth-child(3) .band {{ animation-delay: .12s; }}
+.row:nth-child(4) .band {{ animation-delay: .24s; }}
+@keyframes grow {{ from {{ transform: scaleX(0); }} to {{ transform: scaleX(1); }} }}
 .band.raw {{ background: repeating-linear-gradient(135deg, {GREY} 0 6px, #B9C3BC 6px 12px); }}
 .band.conf {{ background: {FOREST}; }}
 .band.mond {{ background: {SAGE}; border: 1.5px solid {FOREST}; }}
@@ -96,10 +106,10 @@ h1, h2, h3, h4 {{ font-family: 'Archivo', sans-serif !important; font-stretch: 1
   position: absolute; top: 4px; padding: 3px 10px 2px; transform: rotate(-7deg);
   border: 2.5px double {STAMP}; color: {STAMP}; border-radius: 4px; background: rgba(238,243,234,.7);
   font-family: 'Archivo', sans-serif; font-stretch: 125%; font-weight: 800; font-size: .92rem; white-space: nowrap;
-  animation: thump .45s cubic-bezier(.2,.9,.3,1.3) both;
+  animation: thump .45s cubic-bezier(.2,.9,.3,1.3) .75s both;
 }}
 @keyframes thump {{ from {{ transform: rotate(-7deg) scale(1.6); opacity: 0; }} to {{ transform: rotate(-7deg) scale(1); opacity: 1; }} }}
-@media (prefers-reduced-motion: reduce) {{ .stamp {{ animation: none; }} }}
+@media (prefers-reduced-motion: reduce) {{ .stamp, .band, .gauge .me {{ animation: none; }} }}
 
 .note {{ border-left: 3px solid {FOREST}; padding: 10px 16px; background: #F7FAF4; margin: 22px 4px 8px; max-width: 78ch; line-height: 1.6; }}
 .foot {{ color: #5B6E63; font-size: .82rem; margin: 10px 4px 0; max-width: 90ch; }}
@@ -156,6 +166,18 @@ def guilloche_svg() -> str:
 
 GUILLOCHE = guilloche_svg()
 
+_S = f'fill="none" stroke="{FOREST}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"'
+ICON_CAR = (f'<svg viewBox="0 0 64 34" aria-hidden="true"><path {_S} d="M4 24 V19 Q4 16 8 15 L16 13 '
+            f'L24 6 Q26 4 30 4 H42 Q45 4 47 6 L54 13 Q60 14 60 19 V24 H54"/><path {_S} d="M24 24 H40"/>'
+            f'<path {_S} d="M18 13 H52 M33 5 V13"/><circle {_S} cx="17" cy="25" r="5"/><circle {_S} cx="47" cy="25" r="5"/>'
+            f'<path {_S} d="M4 30 H60" stroke-dasharray="3 4" opacity=".6"/></svg>')
+ICON_SINISTRE = (f'<svg viewBox="0 0 24 24" aria-hidden="true"><path {_S} d="M12 3 L22 20 H2 Z"/>'
+                 f'<path {_S} d="M12 9 V14"/><circle cx="12" cy="17" r="1" fill="{FOREST}"/></svg>')
+ICON_PRIME = (f'<svg viewBox="0 0 24 24" aria-hidden="true"><circle {_S} cx="12" cy="12" r="9.5"/>'
+              f'<path {_S} d="M15.5 8.2 A4.5 4.5 0 1 0 15.5 15.8 M7 10.5 H13 M7 13.5 H13"/></svg>')
+ICON_CALENDRIER = (f'<svg viewBox="0 0 24 24" aria-hidden="true"><rect {_S} x="3" y="5" width="18" height="16" rx="2"/>'
+                   f'<path {_S} d="M3 10 H21 M8 3 V7 M16 3 V7"/><path {_S} d="M8 15 L11 17.5 L16 13"/></svg>')
+
 
 def certificate(profile: dict, out: dict, ref: dict) -> str:
     p = profile
@@ -171,7 +193,7 @@ def certificate(profile: dict, out: dict, ref: dict) -> str:
 <div class="cert">
   {GUILLOCHE}
   <div style="position:relative;z-index:1">
-    <h1>Attestation de risque</h1>
+    <div class="title">{ICON_CAR}<h1>Attestation de risque</h1></div>
     <div class="who">{who}</div>
     <div class="ref">Estimation d'un GLM fréquence × sévérité entraîné sur {fr_num(ref['n_train'])} contrats français (freMTPL2).
     Profil simulé pour une année complète d'assurance.</div>
@@ -195,13 +217,13 @@ def fields(out: dict, ref: dict) -> str:
         cls = "up" if r > 0 else "down"
         return f'<span class="{cls}">{"+" if r > 0 else "−"}{fr_num(abs(100 * r))} % par rapport à la moyenne</span>'
 
-    items = [("Coût moyen d'un sinistre", euros(out["mu_sev"]), delta(out["mu_sev"], ref["cout_moyen"])),
-             ("Prime pure annuelle (coût attendu sur un an)", euros(out["prime_pure"]),
+    items = [(ICON_SINISTRE, "Coût moyen d'un sinistre", euros(out["mu_sev"]), delta(out["mu_sev"], ref["cout_moyen"])),
+             (ICON_PRIME, "Prime pure annuelle (coût attendu sur un an)", euros(out["prime_pure"]),
               delta(out["prime_pure"], ref["prime_moyenne"])),
-             ("Nombre de sinistres attendu par an", fr_num(out["freq_annuelle"], 3),
+             (ICON_CALENDRIER, "Nombre de sinistres attendu par an", fr_num(out["freq_annuelle"], 3),
               delta(out["freq_annuelle"], ref["freq_moyenne"]))]
-    cells = "".join(f'<div class="field"><div class="k">{k}</div><div class="v num">{v}</div>'
-                    f'<div class="d">{d}</div></div>' for k, v, d in items)
+    cells = "".join(f'<div class="field"><div class="k">{i}<span>{k}</span></div><div class="v num">{v}</div>'
+                    f'<div class="d">{d}</div></div>' for i, k, v, d in items)
     return f'<div class="fields">{cells}</div>'
 
 
