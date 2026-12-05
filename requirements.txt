@@ -10,4 +10,5 @@ pytest
 # Partie bayésienne (installer de préférence avec conda, voir README)
 pymc>=5.20
 arviz>=0.17
+nutpie            # NUTS rapide pour le notebook 03 (optionnel mais fortement conseillé)
 streamlit

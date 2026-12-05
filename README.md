@@ -46,14 +46,15 @@ python -m src.models_baseline   # 4. GLM provisoire : écrit des prédictions da
 ```
 
 Sous Windows, `lancer_ma_partie.bat` fait les étapes 1 à 4 puis exécute tous les notebooks (résultats enregistrés dans les notebooks et dans `results/`).
+`lancer_partie_membre2.bat` exécute les notebooks 02 et 03 (GLM et bayésien, 20 à 40 min) et écrit les prédictions `glm_*`, `bayes_nuts_*`, `bayes_advi_*` : à lancer **avant** les notebooks 04 à 06.
 
 Puis ouvrir les notebooks dans l'ordre (`jupyter notebook`) :
 
 | Notebook | Contenu | Responsable | État |
 |---|---|---|---|
 | `01_exploration_donnees.ipynb` | Données, nettoyage, analyse exploratoire | Membre 1 | ✅ |
-| `02_modele_classique.ipynb` | GLM Poisson + Gamma (baseline) | Membre 2 | ⏳ |
-| `03_modele_bayesien.ipynb` | PyMC : MCMC vs VI, diagnostics | Membre 2 | ⏳ |
+| `02_modele_classique.ipynb` | GLM Poisson + Gamma (baseline) | Membre 2 | ✅ |
+| `03_modele_bayesien.ipynb` | PyMC : MCMC vs VI, diagnostics | Membre 2 | ✅ |
 | `04_calibration.ipynb` | Fiabilité, ECE, Brier, NLL, temperature scaling, PIT | Membre 1 | ✅ |
 | `05_conformal.ipynb` | Intervalles conformes, couverture | Membre 1 | ✅ |
 | `06_distribution_shift.ipynb` | Évaluation OOD | Membre 1 | ✅ |
@@ -86,6 +87,7 @@ Le simulateur utilise le GLM fréquence × sévérité (`src/demo.py`) ; les ong
 │   ├── eda.py               # figures de l'analyse exploratoire
 │   ├── predictions.py       # format commun des prédictions (lien modèles <-> évaluation)
 │   ├── models_baseline.py   # GLM provisoire fréquence x sévérité
+│   ├── models_bayes.py      # modèle bayésien hiérarchique (PyMC) : NUTS et ADVI
 │   ├── calibration.py       # fiabilité, ECE, Brier, NLL, temperature / Platt scaling, PIT
 │   ├── conformal.py         # split conformal, CQR, Mondrian, conforme pondéré
 │   ├── shift.py             # analyse des scénarios de distribution shift

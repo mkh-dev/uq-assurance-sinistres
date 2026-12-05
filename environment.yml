@@ -15,6 +15,7 @@ dependencies:
   - pytest
   - pymc>=5.20
   - arviz
+  - nutpie           # NUTS rapide (Rust) pour le notebook 03 : ~10x plus rapide que le NUTS de PyMC
   - streamlit         # interface (app/app.py)
 variables:
   PYTHONNOUSERSITE: "1"   # ignore les paquets pip --user du Python systeme (sinon vieux NumPy 1.x charge a la place)
