@@ -40,7 +40,7 @@ Si Git en ligne de commande fait peur : **GitHub Desktop** fait la même chose a
 
 1. Accepter l'invitation GitHub, puis cloner le dépôt :
    `git clone https://github.com/mkh-dev/uq-assurance-sinistres.git`
-2. Installer : double-clic sur `installer_et_lancer.bat` (Windows) ou `./installer_et_lancer.sh` (Mac/Linux).
+2. Installer : double-clic sur `installer_et_lancer.bat` (Windows) ou `bash installer_et_lancer.sh` (Mac/Linux).
    Pas besoin d'Anaconda : le script installe Miniforge si conda est absent (Windows).
 3. Vérifier que tout marche : `lancer_ma_partie.bat` puis `lancer_interface.bat`.
 4. Créer `notebooks/02_modele_classique.ipynb` et `notebooks/03_modele_bayesien.ipynb`

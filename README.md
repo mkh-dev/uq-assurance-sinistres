@@ -27,8 +27,8 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-**Mac / Linux** : installer [Miniforge](https://github.com/conda-forge/miniforge), puis lancer `./installer_et_lancer.sh` ;
-ensuite `./lancer_ma_partie.sh` (notebooks) et `./lancer_interface.sh` (interface).
+**Mac / Linux** : installer [Miniforge](https://github.com/conda-forge/miniforge), puis lancer `bash installer_et_lancer.sh` ;
+ensuite `bash lancer_ma_partie.sh` (notebooks) et `bash lancer_interface.sh` (interface).
 
 **Option C : Google Colab** : cloner le repo, puis `pip install pymc arviz`.
 
