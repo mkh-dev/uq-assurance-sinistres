@@ -122,7 +122,8 @@ def plot_coverage_by_group(tables: dict, name: str, alpha: float = 0.1, xlabel: 
     ax.axhline(100 * (1 - alpha), color="k", ls="--", lw=1, label="cible")
     ax.set_xticks(x)
     ax.set_xticklabels(groups)
-    ax.set_ylim(50, 100)
+    low = min(float(t['couverture_pct'].min()) for t in tables.values())
+    ax.set_ylim(max(0, min(50, 10 * int(low // 10) - 10)), 100)
     ax.set_ylabel("Couverture (%)")
     ax.set_xlabel(xlabel)
     ax.set_title("Couverture par groupe : la garantie est vraie en moyenne, pas forcément par groupe",

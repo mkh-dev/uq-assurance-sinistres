@@ -1,7 +1,7 @@
 ,,R-hat max,ESS min,divergences,nb paramètres
-NUTS principal,fréquence,1.01,661.0,0.0,85.0
-NUTS principal,sévérité,1.02,279.0,0.0,87.0
-NUTS region,fréquence,1.01,630.0,0.0,82.0
-NUTS region,sévérité,1.04,119.0,0.0,84.0
-NUTS age,fréquence,1.01,557.0,0.0,84.0
-NUTS age,sévérité,1.01,283.0,0.0,86.0
+NUTS principal,fréquence,1.01,653.0,0.0,85.0
+NUTS principal,sévérité,1.02,297.0,0.0,87.0
+NUTS region,fréquence,1.01,670.0,0.0,82.0
+NUTS region,sévérité,1.02,368.0,0.0,84.0
+NUTS age,fréquence,1.01,484.0,0.0,84.0
+NUTS age,sévérité,1.02,324.0,0.0,86.0

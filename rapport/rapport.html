@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Prédiction du coût de sinistre avec quantification de l'incertitude</title>
+<style>
+@page { size: A4; }
+* { box-sizing: border-box; }
+html { font-family: 'Bitstream Charter', 'Charter', Georgia, serif; font-size: 10.3pt; line-height: 1.42; color: #1b2420; }
+body { margin: 0; }
+h1, h2, h3, .caption, table, .meta, .abstract-title, .kicker { font-family: 'Fira Sans', sans-serif; }
+h1 { font-size: 19pt; line-height: 1.15; margin: 0 0 4pt; font-weight: 600; letter-spacing: -0.01em; }
+.sub { font-family: 'Fira Sans', sans-serif; font-size: 11pt; color: #2E6B4E; margin: 0 0 8pt; font-weight: 500; }
+.meta { font-size: 8.8pt; color: #4a5a52; margin-bottom: 10pt; line-height: 1.5; }
+.abstract { border-top: 1.2pt solid #2E6B4E; border-bottom: 0.6pt solid #9fbba8; padding: 7pt 0 8pt; margin-bottom: 12pt; }
+.abstract-title { font-weight: 600; font-size: 9.5pt; color: #2E6B4E; margin-bottom: 2pt; }
+.abstract p { margin: 0; text-align: justify; }
+h2 { font-size: 12.6pt; font-weight: 600; margin: 15pt 0 5pt; color: #1b2420; break-after: avoid; }
+h2 .n { color: #2E6B4E; margin-right: 5pt; }
+h2 .who { font-weight: 400; font-size: 8.5pt; color: #6a7a71; margin-left: 6pt; }
+h3 { font-size: 10.4pt; font-weight: 600; margin: 10pt 0 3pt; break-after: avoid; color: #2E6B4E; }
+p { margin: 0 0 6pt; text-align: justify; hyphens: auto; }
+ul, ol { margin: 0 0 6pt; padding-left: 15pt; }
+li { margin-bottom: 2.5pt; text-align: justify; hyphens: auto; }
+.m { font-style: italic; white-space: nowrap; }
+.eq { text-align: center; margin: 5pt 0 7pt; font-style: italic; }
+table { border-collapse: collapse; width: 100%; font-size: 8.3pt; margin: 4pt 0 4pt; break-inside: avoid; }
+th { text-align: left; font-weight: 600; border-bottom: 0.9pt solid #1b2420; padding: 2.5pt 5pt; vertical-align: bottom; }
+td { padding: 2.2pt 5pt; border-bottom: 0.4pt solid #cfdccb; vertical-align: top; }
+td.r, th.r { text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { background: #eef3ea; }
+.tcap { font-family: 'Fira Sans', sans-serif; font-size: 8.3pt; color: #4a5a52; margin: 0 0 9pt; }
+figure { margin: 6pt 0 9pt; break-inside: avoid; }
+figure img { width: 100%; display: block; }
+.row { display: flex; gap: 10pt; align-items: flex-end; }
+.row > figure { flex: 1; margin: 6pt 0 9pt; }
+.caption { font-size: 8.3pt; color: #4a5a52; margin-top: 3pt; line-height: 1.35; }
+.caption b { color: #1b2420; }
+.box { border-left: 2.4pt solid #2E6B4E; background: #f3f7f1; padding: 5pt 9pt; margin: 6pt 0 8pt; break-inside: avoid; }
+.box p:last-child { margin-bottom: 0; }
+.refs li { font-size: 8.3pt; text-align: left; margin-bottom: 1pt; }
+.small { font-size: 8.8pt; }
+code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8pt; background: #f1f4ef; padding: 0 2pt; }
+.pb { break-before: page; }
+.keep { break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<h1>Prédiction du coût de sinistre en assurance automobile avec quantification de l'incertitude</h1>
+<div class="sub">Calibration, modèles bayésiens et intervalles de prédiction conforme sur le jeu French MTPL</div>
+<div class="meta">Projet de groupe, Probabilistic Machine Learning and Uncertainty Quantification, MSc2 AI, ECE 2026/2027 (sujet 14)<br>
+Malek Khelil (problème et données, calibration, prédiction conforme, distribution shift, reproductibilité) et
+Fabrice Tsapfack (modélisation probabiliste, inférence, comparaison des méthodes, analyse critique)<br>
+Code : github.com/mkh-dev/uq-assurance-sinistres</div>
+
+<div class="abstract">
+<div class="abstract-title">Résumé</div>
+<p>Nous prédisons le coût des sinistres de 678 013 contrats d'assurance automobile français et quantifions
+l'incertitude de ces prédictions. Le coût est décomposé en fréquence (loi de Poisson avec exposition) et sévérité
+(loi Gamma), estimées par un GLM classique et par un modèle bayésien hiérarchique inféré par MCMC (NUTS) et par
+inférence variationnelle (ADVI). Les quatre modèles obtenus sont bien calibrés sur la probabilité de sinistre
+(écart moyen de 0,6 point), mais leurs quantiles de coût sont mal placés : la fourchette nominale à 90 % contient
+94 % des coûts. La prédiction conforme ramène la couverture à 89–90 % quel que soit le modèle, avec des fourchettes
+plus étroites ; la variante en échelle logarithmique est la meilleure (score de Winkler minimal), et le découpage
+de Mondrian corrige la sous-couverture des 18–20 ans (49 % pour une marge fixe, 91 % avec Mondrian). Sous
+distribution shift, la garantie se perd : chez les jeunes conducteurs jamais vus, le modèle sous-estime le risque
+de 18 % et la couverture tombe à 87,6 % ; la pondération par ratio de densités et l'incertitude épistémique
+bayésienne n'en corrigent qu'une partie.</p>
+</div>
+
+<!-- =============================================================== 1 -->
+<h2><span class="n">1</span>Formulation du problème et données<span class="who">Membre 1</span></h2>
+
+<h3>1.1 Question de prédiction</h3>
+<p>Pour un assuré décrit par son profil (âge, bonus-malus, véhicule, zone, région, densité de sa commune), on veut
+prédire ce qu'il coûtera à l'assureur sur un an, et surtout <b>avec quelle incertitude</b>. Le prix d'un contrat
+repose sur l'espérance du coût (la <i>prime pure</i>), mais la gestion du risque demande des fourchettes fiables : une
+fourchette annoncée à 90 % qui ne contient le vrai coût que 75 fois sur 100 conduit à sous-provisionner.
+Nous évaluons donc trois propriétés : la <b>calibration</b> des probabilités, la <b>couverture</b> des fourchettes
+de coût, et leur <b>robustesse</b> quand la population change.</p>
+
+<h3>1.2 Données et prétraitement</h3>
+<p>Le jeu <i>French Motor Third-Party Liability</i> (freMTPL2, package CASdatasets, OpenML 41214 et 41215) contient
+678 013 contrats (exposition, nombre de sinistres, 9 variables explicatives) et 26 639 sinistres avec leur montant.
+Les sinistres sont sommés par contrat et joints aux contrats. Règles de nettoyage : exposition écrêtée à 1 an et
+nombre de sinistres à 4 ; contrats déclarant un sinistre sans montant connu mis à 0 sinistre (la sévérité y est
+inconnue) ; chaque sinistre écrêté à 200 000 € (le montant brut est conservé). L'âge du conducteur, l'âge du véhicule
+et le bonus-malus sont découpés en classes car leurs effets ne sont pas linéaires ; la densité passe en logarithme.
+Les données sont coupées en <b>train (60 %), calibration (20 %) et test (20 %)</b>, de façon stratifiée sur la
+présence d'un sinistre ; le jeu de calibration sert uniquement à la recalibration et à la prédiction conforme.</p>
+
+<div class="keep"><table>
+<tr><th>Indicateur</th><th class="r">Valeur</th><th>Indicateur</th><th class="r">Valeur</th></tr>
+<tr><td>Contrats / exposition totale</td><td class="r">678 013 / 358 360 ans</td><td>Coût moyen / médian d'un sinistre</td><td class="r">1 946 € / 1 172 €</td></tr>
+<tr><td>Contrats avec au moins un sinistre</td><td class="r">3,68 %</td><td>Part du coût due au 1 % des plus gros sinistres</td><td class="r">28,7 %</td></tr>
+<tr><td>Fréquence annuelle</td><td class="r">0,074 sinistre/an</td><td>Prime pure moyenne</td><td class="r">145,7 €/an</td></tr>
+</table>
+<div class="tcap">Tableau 1. Chiffres clés après nettoyage (notebook 01).</div></div>
+
+<h3>1.3 Ce que les données imposent</h3>
+<p>Trois constats guident toute la suite. <b>La cible est presque toujours nulle</b> : 96,3 % des contrats ne
+coûtent rien, une régression des moindres carrés est donc inadaptée ; on sépare la fréquence (combien de sinistres)
+de la sévérité (combien coûte un sinistre). <b>La sévérité a une queue lourde et un pic</b> : la moyenne dépasse
+largement la médiane, 1 % des sinistres fait 29 % du coût, et un grand nombre de sinistres valent presque exactement
+1 172 €, vraisemblablement des indemnisations forfaitaires entre assureurs (figure 1). Une loi continue aura du mal à
+représenter ce pic. <b>Le risque dépend fortement de l'âge et du bonus-malus</b> : les 18–20 ans ont une fréquence
+environ trois fois supérieure à la moyenne. Enfin, l'Île-de-France (région R11) a une densité de population très
+différente des autres régions : c'est l'un de nos deux scénarios de décalage de distribution.</p>
+
+<figure><img src="fig/03_severite.png">
+<div class="caption"><b>Figure 1.</b> Coût d'un sinistre (contrats avec un sinistre). À gauche, 99 % des cas en échelle linéaire ; à droite,
+échelle log10 : queue lourde et pic à 1 172 €.</div></figure>
+
+<!-- =============================================================== 2 -->
+<h2><span class="n">2</span>Modélisation probabiliste<span class="who">Membre 2</span></h2>
+
+<h3>2.1 Décomposition fréquence × sévérité</h3>
+<p>Le coût d'un contrat <span class="m">i</span> s'écrit <span class="m">S<sub>i</sub> = Σ<sub>j≤N<sub>i</sub></sub> Y<sub>ij</sub></span>, où
+<span class="m">N<sub>i</sub></span> est le nombre de sinistres sur l'exposition <span class="m">e<sub>i</sub></span> (en années) et
+<span class="m">Y<sub>ij</sub></span> le coût du <span class="m">j</span>-ième sinistre. Si les coûts sont i.i.d. et indépendants du nombre
+de sinistres, <span class="m">E[S<sub>i</sub>] = E[N<sub>i</sub>] E[Y<sub>i1</sub>]</span>, ce qui justifie la pratique actuarielle
+standard de modéliser séparément :</p>
+<div class="eq">N<sub>i</sub> ~ Poisson(λ<sub>i</sub> e<sub>i</sub>), &nbsp; log λ<sub>i</sub> = α<sub>0</sub> + x<sub>i</sub><sup>⊤</sup>α
+&emsp;&emsp; Y<sub>ij</sub> ~ Gamma(k, moyenne μ<sub>i</sub>), &nbsp; log μ<sub>i</sub> = β<sub>0</sub> + x<sub>i</sub><sup>⊤</sup>β</div>
+<p>L'exposition entre comme <i>offset</i> : <span class="m">λ<sub>i</sub></span> est une fréquence annuelle. La Gamma a une variance
+<span class="m">μ<sub>i</sub><sup>2</sup>/k</span> ; le coût moyen observé de <span class="m">n<sub>i</sub></span> sinistres suit exactement une
+Gamma(<span class="m">n<sub>i</sub>k</span>, moyenne <span class="m">μ<sub>i</sub></span>). Le lien log rend les effets multiplicatifs et interprétables.</p>
+
+<h3>2.2 Modèle classique : GLM par maximum de vraisemblance</h3>
+<p>Les deux GLM sont estimés sur les 406 807 contrats du train (scikit-learn, pénalité ridge négligeable
+<span class="m">α = 10<sup>−4</sup></span> qui rend la solution unique malgré le codage one-hot complet). La forme
+<span class="m">k</span> de la Gamma est estimée par <b>maximum de vraisemblance</b> (<span class="m">φ̂ = 1/k̂ = 1,24</span>).
+L'estimateur de Pearson des manuels donne <span class="m">φ̂ = 11,4</span> : dominé par quelques sinistres de
+100 000 à 200 000 €, il produirait une loi absurde (médiane d'un sinistre de quelques euros).</p>
+
+<h3>2.3 Modèle bayésien hiérarchique</h3>
+<p>Même vraisemblance, avec des lois a priori et un <b>effet région hiérarchique</b> dans les deux parties :
+<span class="m">log λ<sub>i</sub> = α<sub>0</sub> + x<sub>i</sub><sup>⊤</sup>α + u<sub>r[i]</sub></span> et
+<span class="m">log μ<sub>i</sub> = β<sub>0</sub> + x<sub>i</sub><sup>⊤</sup>β + v<sub>r[i]</sub></span> (figure 2).</p>
+<div class="keep"><table>
+<tr><th>Paramètre</th><th>Loi a priori</th><th>Justification</th></tr>
+<tr><td>α<sub>0</sub> ; β<sub>0</sub></td><td>N(log 0,07 ; 1) ; N(log 2000 ; 1)</td><td>fréquence annuelle de l'ordre de 7 % ; coût moyen de l'ordre de 2 000 €</td></tr>
+<tr><td>α<sub>j</sub>, β<sub>j</sub></td><td>N(0 ; 0,5)</td><td>facteurs multiplicatifs entre ×0,37 et ×2,7 à deux écarts-types</td></tr>
+<tr><td>u<sub>r</sub> = σ<sub>u</sub>z<sub>r</sub>, v<sub>r</sub> = σ<sub>v</sub>z′<sub>r</sub></td><td>z ~ N(0,1) ; σ<sub>u</sub>, σ<sub>v</sub> ~ HalfNormal(0,3)</td><td>régions échangeables, <i>partial pooling</i>, paramétrisation non centrée</td></tr>
+<tr><td>k</td><td>Gamma(2, 2)</td><td>forme de la Gamma, moyenne a priori 1</td></tr>
+</table>
+<div class="tcap">Tableau 2. Lois a priori du modèle bayésien (notebook 03, <code>src/models_bayes.py</code>).</div></div>
+<p>La hiérarchie rétrécit vers 0 l'effet des petites régions en proportion du manque de données, et une région
+<b>jamais vue</b> reçoit un effet tiré de <span class="m">N(0, σ<sub>u</sub>)</span> : l'incertitude épistémique augmente
+là où le modèle extrapole. La paramétrisation non centrée évite la géométrie en entonnoir qui fait diverger NUTS.
+La modalité de référence est la plus fréquente (31–40 ans, puissance 6) : avec la première modalité alphabétique
+(18–20 ans, très rare), l'intercept était mal identifié (<span class="m">R̂ = 1,03</span>, ESS = 250) ; avec la plus fréquente,
+<span class="m">R̂ ≤ 1,01</span> et ESS = 660. Les fréquences simulées à partir des priors ont une médiane de 12 % et
+un intervalle à 90 % de [2,5 % ; 94 %] : larges mais sans valeurs absurdes. NUTS sur 400 000 contrats serait trop
+long : la fréquence est estimée sur un sous-échantillon stratifié de 50 000 contrats, la sévérité sur les 14 966 contrats
+sinistrés du train. Les prédictions sont des moyennes sur 1 000 tirages a posteriori ; l'écart-type de
+<span class="m">p<sub>claim</sub></span> entre tirages mesure l'<b>incertitude épistémique</b>, et la loi prédictive d'un sinistre
+(mélange de Gamma) est approchée par une Gamma de mêmes moyenne et variance.</p>
+
+<div class="row">
+<figure style="flex:1.15"><img src="fig/20_bayes_graphe_modele.png"><div class="caption"><b>Figure 2.</b> Graphe du modèle bayésien (gris : observé).</div></figure>
+<figure style="flex:1.3"><img src="fig/26_bayes_posterior_predictive.png"><div class="caption"><b>Figure 3.</b> Vérification a posteriori (NUTS). Fréquence : contrats à 2 sinistres sous-estimés. Sévérité : le pic à 1 172 € n'est pas reproduit.</div></figure>
+</div>
+
+<!-- =============================================================== 3 -->
+<h2><span class="n">3</span>Comparaison des méthodes d'inférence<span class="who">Membre 2</span></h2>
+<p>Trois méthodes approchent la loi des paramètres du même modèle : le <b>maximum de vraisemblance</b> (un point
+<span class="m">θ̂</span>, pas d'incertitude épistémique), le <b>MCMC</b> par NUTS (tirages de <span class="m">p(θ | y)</span>, exact
+asymptotiquement) et l'<b>inférence variationnelle</b> ADVI (gaussienne diagonale <span class="m">q(θ)</span> minimisant
+<span class="m">KL(q‖p)</span>).</p>
+<p><b>Diagnostics.</b> NUTS (échantillonneur <i>nutpie</i>, 4 chaînes de 1 000 tirages après 1 000 itérations
+d'adaptation) n'a aucune divergence dans les trois scénarios. Fréquence : <span class="m">R̂<sub>max</sub> ≤ 1,01</span>,
+ESS<sub>min</sub> ≥ 550. Sévérité : <span class="m">R̂<sub>max</sub></span> entre 1,01 et 1,04 et ESS<sub>min</sub> entre 119 et 283, à cause
+de la corrélation entre <span class="m">β<sub>0</sub></span> et la moyenne des effets régionaux : les moyennes a posteriori
+sont fiables, les écarts-types de la sévérité sont à prendre avec prudence. L'ELBO d'ADVI se stabilise avant 30 000
+itérations. La <b>vérification a posteriori</b> (figure 3) révèle deux défauts : les contrats à 2 sinistres sont
+sous-estimés (85 observés contre [51 ; 79] simulés), signe de sur-dispersion ; et 42,5 % des sinistres valent entre
+1 100 et 1 250 € contre 3,9 % dans les simulations.</p>
+<p><b>NUTS contre ADVI.</b> Les moyennes a posteriori concordent ; les écarts-types d'ADVI sont un peu plus petits en
+médiane (ratio 0,88) et beaucoup plus petits pour l'intercept (×0,23) et les hyperparamètres
+(<span class="m">σ<sub>u</sub></span> : ×0,51 ; <span class="m">σ<sub>v</sub></span> : ×0,27). C'est le comportement attendu de
+l'approximation <i>mean-field</i> : sans corrélations, minimiser <span class="m">KL(q‖p)</span> produit une loi trop concentrée.</p>
+
+<div class="keep"><table>
+<tr><th>Modèle (test, 135 603 contrats)</th><th class="r">Déviance Poisson</th><th class="r">Gini fréquence</th><th class="r">Brier</th><th class="r">NLL</th><th class="r">ECE</th><th class="r">Gini prime pure</th><th class="r">Coût prédit/observé</th><th class="r">Temps</th></tr>
+<tr><td>GLM (406 807 contrats)</td><td class="r">0,4557</td><td class="r">0,279</td><td class="r">0,0347</td><td class="r">0,1493</td><td class="r">0,0060</td><td class="r">0,311</td><td class="r">1,06</td><td class="r">2 s</td></tr>
+<tr><td>GLM fréquence (50 000)</td><td class="r">0,4578</td><td class="r">0,259</td><td class="r">0,0347</td><td class="r">0,1498</td><td class="r">0,0068</td><td class="r">–</td><td class="r">–</td><td class="r">0,5 s</td></tr>
+<tr><td>Bayésien NUTS (50 000)</td><td class="r">0,4570</td><td class="r">0,264</td><td class="r">0,0347</td><td class="r">0,1496</td><td class="r">0,0063</td><td class="r">0,307</td><td class="r">1,05</td><td class="r">11 min 41 s</td></tr>
+<tr><td>Bayésien ADVI (50 000)</td><td class="r">0,4571</td><td class="r">0,263</td><td class="r">0,0347</td><td class="r">0,1496</td><td class="r">0,0063</td><td class="r">0,309</td><td class="r">1,05</td><td class="r">5 min 54 s</td></tr>
+</table>
+<div class="tcap">Tableau 3. Performances prédictives et coût de calcul (PC portable sous Windows, notebooks 02 et 03).</div></div>
+<p>À données égales (50 000 contrats), les trois inférences prédisent pratiquement la même chose : avec une
+cinquantaine de paramètres et 50 000 observations, la loi a posteriori est concentrée autour du maximum de
+vraisemblance. Le léger avantage du GLM complet vient de la taille des données, pas de la méthode. Le
+<span class="m">D<sup>2</sup></span> de la fréquence est faible (environ 4 %) pour tous : la survenue d'un sinistre est dominée
+par l'aléa (incertitude <b>aléatoire</b>), même si le classement des assurés reste bon (Gini de 0,26 à 0,31). Le coût
+est très différent : NUTS est environ 350 fois plus lent que le GLM et 2 fois plus lent qu'ADVI, sur 8 fois moins de
+données. Ce que le bayésien apporte n'est donc pas une meilleure prédiction moyenne, mais une mesure de l'incertitude
+épistémique (section 6).</p>
+
+<!-- =============================================================== 4 -->
+<h2><span class="n">4</span>Calibration<span class="who">Membre 1</span></h2>
+<p>Un modèle peut bien classer les assurés et annoncer de mauvaises probabilités ; pour fixer un prix, ce sont les
+probabilités qui comptent. Nous évaluons séparément la probabilité d'au moins un sinistre
+<span class="m">p<sub>claim</sub> = 1 − e<sup>−λ<sub>i</sub>e<sub>i</sub></sup></span> (classification) et les quantiles du coût d'un sinistre
+(régression), sur le jeu de test.</p>
+
+<h3>4.1 Fréquence : diagramme de fiabilité, ECE, Brier, NLL</h3>
+<p>Le diagramme de fiabilité regroupe les contrats selon la probabilité prédite et compare, dans chaque groupe, la
+probabilité moyenne annoncée à la fréquence observée. Presque toutes les probabilités sont inférieures à 15 % : des
+groupes de largeur fixe (0–10 %, 10–20 %…) seraient presque vides. Nous utilisons donc 15 groupes de <b>même effectif</b>
+(ECE dite adaptative), avec un intervalle de confiance à 95 % sur chaque fréquence observée.</p>
+<div class="keep"><table>
+<tr><th>Modèle</th><th class="r">ECE</th><th class="r">Brier</th><th class="r">NLL</th><th class="r">Risque moyen prédit</th><th class="r">ECE après temperature (T)</th><th class="r">ECE après Platt</th></tr>
+<tr><td>Bayésien ADVI</td><td class="r">0,0063</td><td class="r">0,0347</td><td class="r">0,1496</td><td class="r">3,72 %</td><td class="r">0,0068 (1,017)</td><td class="r">0,0037</td></tr>
+<tr><td>Bayésien NUTS</td><td class="r">0,0063</td><td class="r">0,0347</td><td class="r">0,1496</td><td class="r">3,73 %</td><td class="r">0,0068 (1,016)</td><td class="r">0,0036</td></tr>
+<tr><td>GLM</td><td class="r">0,0060</td><td class="r">0,0347</td><td class="r">0,1493</td><td class="r">3,77 %</td><td class="r">0,0064 (1,010)</td><td class="r">0,0039</td></tr>
+<tr><td>GLM provisoire</td><td class="r">0,0059</td><td class="r">0,0347</td><td class="r">0,1493</td><td class="r">3,76 %</td><td class="r">0,0063 (1,010)</td><td class="r">0,0037</td></tr>
+</table>
+<div class="tcap">Tableau 4. Calibration de la fréquence sur le test (fréquence observée : 3,68 %). Recalibrations ajustées sur le jeu de calibration.</div></div>
+<p>Les quatre modèles sont bien calibrés : l'écart moyen entre risque annoncé et risque observé est de 0,6 point
+de pourcentage (figure 4), et ils <b>surestiment légèrement</b> le risque global (de 1 à 2,5 %). Le
+<b>temperature scaling</b> trouve <span class="m">T ≈ 1,01</span> : le niveau de confiance était déjà le bon, et comme il ne peut
+pas corriger un biais global, il dégrade même un peu l'ECE en accentuant la surestimation. Le <b>Platt scaling</b>, qui
+ajoute un décalage, divise l'ECE par 1,7 ; Brier et NLL ne bougent presque pas, car ils sont dominés par l'aléa. Le
+modèle bayésien n'est pas mieux calibré que le GLM : l'incertitude épistémique qu'il apporte n'améliore pas la
+calibration moyenne.</p>
+
+<div class="row">
+<figure><img src="fig/08_fiabilite_test.png"><div class="caption"><b>Figure 4.</b> Fiabilité de la fréquence sur le test, quatre modèles (diagonale : calibration parfaite).</div></figure>
+<figure><img src="fig/15b_fiabilite_shift_age.png"><div class="caption"><b>Figure 5.</b> Même diagramme sous distribution shift : modèle entraîné sans les moins de 25 ans, testé sur eux (orange). Section 6.</div></figure>
+</div>
+
+<h3>4.2 Sévérité : quantiles et PIT</h3>
+<p>Pour un sinistre, chaque modèle fournit les quantiles à 5 %, 50 % et 95 % de son coût. S'ils étaient justes,
+5 % des vrais coûts tomberaient sous <span class="m">q<sub>05</sub></span>, 50 % sous <span class="m">q<sub>50</sub></span>, et 90 % dans
+<span class="m">[q<sub>05</sub>, q<sub>95</sub>]</span>. Sur les 4 724 contrats de test avec un sinistre, on observe environ
+<b>2 %</b> sous <span class="m">q<sub>05</sub></span>, 56 % sous <span class="m">q<sub>50</sub></span>, et <b>94 %</b> dans la fourchette (93,5 % à
+94,4 % selon le modèle). L'histogramme PIT (position du vrai coût dans la loi prédite, uniforme si la loi est juste)
+montre un pic central (figure 6) : la loi Gamma, trop dispersée au centre, place les nombreux sinistres forfaitaires
+de 1 172 € près de sa médiane. Les fourchettes du modèle sont donc trop larges, sans aucune garantie : c'est ce que
+corrige la prédiction conforme.</p>
+<figure><img src="fig/10_pit_severite.png"><div class="caption"><b>Figure 6.</b> Histogrammes PIT de la sévérité pour les quatre modèles (ligne pointillée : loi juste).</div></figure>
+
+<!-- =============================================================== 5 -->
+<h2><span class="n">5</span>Intervalles de prédiction conforme<span class="who">Membre 1</span></h2>
+<h3>5.1 Principe et méthodes</h3>
+<p>Le <i>split conformal</i> calcule, sur les <span class="m">n</span> sinistres du jeu de calibration, un score de
+non-conformité <span class="m">s<sub>i</sub></span>, puis prend comme marge le
+<span class="m">⌈(n+1)(1−α)⌉</span>-ième plus petit score. Si les nouveaux sinistres sont <b>échangeables</b> avec ceux de la
+calibration, la fourchette obtenue contient le vrai coût avec une probabilité d'au moins <span class="m">1−α</span>,
+<b>quel que soit le modèle</b> : le modèle n'influence que la largeur. Nous comparons quatre scores, appliqués au coût
+d'un sinistre (contrats avec exactement un sinistre, 4 698 en calibration et 4 724 en test) :</p>
+<ul>
+<li><b>marge en euros</b> : <span class="m">|y − μ̂|</span>, fourchette <span class="m">μ̂ ± q</span>, de même largeur pour tous ;</li>
+<li><b>marge relative</b> : <span class="m">|y − μ̂|/μ̂</span>, fourchette <span class="m">μ̂(1 ± q)</span>, plus large pour les gros risques ;</li>
+<li><b>CQR</b> (<i>conformalized quantile regression</i>) : <span class="m">max(q̂<sub>05</sub> − y, y − q̂<sub>95</sub>)</span>, qui recale les quantiles du modèle ;</li>
+<li><b>CQR en échelle log</b> : le même score sur <span class="m">log y</span>, adapté à des montants positifs très asymétriques.</li>
+</ul>
+
+<h3>5.2 Résultats</h3>
+<div class="keep"><table>
+<tr><th>Méthode (modèle bayésien ADVI, α = 0,1)</th><th class="r">Couverture</th><th class="r">Largeur médiane</th><th class="r">Score de Winkler</th><th class="r">Marge conforme</th></tr>
+<tr><td>Quantiles du modèle, sans correction</td><td class="r">94,4 %</td><td class="r">6 176 €</td><td class="r">14 926</td><td class="r">–</td></tr>
+<tr><td>Marge en euros</td><td class="r">90,1 %</td><td class="r">4 170 €</td><td class="r">14 876</td><td class="r">2 253 €</td></tr>
+<tr><td>Marge relative</td><td class="r">89,9 %</td><td class="r">3 699 €</td><td class="r">14 693</td><td class="r">0,96</td></tr>
+<tr><td>CQR</td><td class="r">88,9 %</td><td class="r">6 092 €</td><td class="r">14 911</td><td class="r">−42 €</td></tr>
+<tr class="hl"><td>CQR en échelle log</td><td class="r">89,4 %</td><td class="r">4 201 €</td><td class="r">14 619</td><td class="r">−0,38</td></tr>
+</table>
+<div class="tcap">Tableau 5. Fourchettes à 90 % sur les 4 724 sinistres de test. Le score de Winkler pénalise la largeur et les coûts hors fourchette (plus petit = mieux).</div></div>
+<p>Les quatre méthodes conformes ramènent la couverture à 89–90 % (fluctuation attendue de ±0,9 point pour 4 724
+sinistres). Les marges du CQR sont <b>négatives</b> : les quantiles du modèle étaient trop larges, la prédiction
+conforme les resserre (de 6 176 € à 4 201 € de largeur médiane en échelle log) tout en gardant la garantie. Le CQR en
+échelle log obtient le meilleur score de Winkler. En redécoupant 200 fois au hasard calibration et test, la couverture
+moyenne vaut 89,98 % (écart-type 0,66 point, de 87,9 % à 92,4 %) : la garantie est vraie <b>en moyenne sur les
+découpages</b>, avec une variabilité qui décroît avec la taille du jeu de calibration. Les quatre modèles donnent une
+couverture identique (89,3 % à 89,4 %) ; un meilleur modèle donne des fourchettes un peu plus étroites (4 201 € pour
+ADVI contre 4 589 € pour le GLM provisoire).</p>
+
+<h3>5.3 Couverture marginale contre couverture par groupe</h3>
+<p>La garantie conforme porte sur l'ensemble des sinistres, pas sur chaque groupe (figure 7). Avec la marge en euros,
+les 18–20 ans ne sont couverts qu'à <b>48,6 %</b> et les plus de 70 ans à 72,3 %, compensés par les 61–70 ans à 96,9 %.
+Le CQR en échelle log s'adapte au risque de chacun et réduit fortement l'écart (83,5 % chez les 18–20 ans).
+Le découpage de <b>Mondrian</b> calcule une marge par tranche d'âge et garantit 90 % dans chaque tranche : les 18–20 ans
+passent à 90,8 %, au prix de fourchettes plus larges (10 926 € en moyenne contre 7 163 €), car ce groupe ne compte que
+109 sinistres de test.</p>
+<figure><img src="fig/14_couverture_par_age.png"><div class="caption"><b>Figure 7.</b> Couverture des fourchettes à 90 % par tranche d'âge du conducteur.</div></figure>
+
+<div class="box"><p><b>Pourquoi pas de fourchette sur le coût annuel total ?</b> Une fourchette conforme à 90 % sur le coût
+annuel d'un contrat vaut typiquement [0 € ; 231 €] et couvre 89,8 % des contrats, mais seulement <b>11,9 % des
+assurés sinistrés</b> : elle atteint 90 % parce que 96 % des contrats coûtent 0 €. Une couverture marginale élevée peut
+donc être trompeuse ; c'est pourquoi nous traitons la fréquence comme une probabilité calibrée et réservons les
+fourchettes à la sévérité.</p></div>
+
+<!-- =============================================================== 6 -->
+<h2><span class="n">6</span>Distribution shift<span class="who">Membres 1 et 2</span></h2>
+<p>Deux scénarios testent ce qui se passe quand les nouveaux assurés ne ressemblent pas à ceux de l'entraînement :
+modèles entraînés et calibrés <b>sans l'Île-de-France</b> (69 791 contrats testés) ou <b>sans les moins de 25 ans</b>
+(30 198 contrats testés), puis évalués sur ces populations (OOD) et sur une population de même nature que
+l'entraînement (ID).</p>
+<div class="keep"><table>
+<tr><th>Scénario (modèle ADVI)</th><th class="r">Prédit / observé ID</th><th class="r">Prédit / observé OOD</th><th class="r">ECE ID</th><th class="r">ECE OOD</th><th class="r">AUC ID/OOD</th><th class="r">CQR log ID</th><th class="r">CQR log OOD</th><th class="r">OOD pondéré</th></tr>
+<tr><td>Île-de-France</td><td class="r">1,02</td><td class="r">1,09</td><td class="r">0,0059</td><td class="r">0,0069</td><td class="r">0,84</td><td class="r">90,6 %</td><td class="r">93,6 %</td><td class="r">93,6 %</td></tr>
+<tr><td>Moins de 25 ans</td><td class="r">1,01</td><td class="r">0,82</td><td class="r">0,0064</td><td class="r">0,0127</td><td class="r">1,00</td><td class="r">90,2 %</td><td class="r">87,6 %</td><td class="r">88,1 %</td></tr>
+</table>
+<div class="tcap">Tableau 6. Calibration de la fréquence et couverture des fourchettes à 90 % sous distribution shift (notebook 06). AUC : capacité d'un classifieur à distinguer les sinistres ID et OOD.</div></div>
+
+<p><b>Calibration.</b> Chez les jeunes conducteurs, le modèle <b>sous-estime le risque de 18 %</b> (5,0 % prédit contre
+6,1 % observé) et l'ECE double (figure 5). Une recalibration apprise sur la population connue ne corrige rien : Platt
+aggrave même la sous-estimation (0,74), car il corrige les défauts du modèle sur l'ancienne population, pas le
+changement de population. En Île-de-France, le modèle surestime de 9 %.</p>
+<p><b>Couverture.</b> L'hypothèse d'échangeabilité est violée et la garantie se perd. Chez les jeunes conducteurs, toutes
+les méthodes passent sous 90 % (de 87,2 % à 89,5 % ; fluctuation normale de ±1,4 point), la marge en euros étant la
+moins touchée. En Île-de-France, l'effet dépend de la méthode : la marge en euros sous-couvre (85,6 %) alors que les
+méthodes relatives et le CQR sur-couvrent (93,2 % à 93,6 %), donc donnent des fourchettes inutilement larges.</p>
+<p><b>Prédiction conforme pondérée.</b> Un classifieur estime pour chaque sinistre de calibration un poids
+<span class="m">w(x) = p<sub>OOD</sub>(x)/p<sub>calib</sub>(x)</span>, et la marge devient un quantile pondéré
+(Tibshirani et al., 2019). Elle ne fonctionne que si les deux populations se recouvrent. Pour l'Île-de-France, la
+variable région est retirée du classifieur (cette région n'existe pas en calibration) ; l'AUC reste de 0,84 mais les
+poids ne changent presque rien. Pour les jeunes conducteurs, l'AUC vaut 1,00 : les populations sont séparées par l'âge
+lui-même, et la pondération ne récupère qu'une partie de la couverture (87,6 % à 88,1 % en CQR log ; jusqu'à 89,0 % en
+CQR) en s'appuyant sur les rares profils proches.</p>
+<p><b>Incertitude épistémique.</b> L'écart-type relatif de <span class="m">p<sub>claim</sub></span> entre tirages a posteriori
+augmente sur les populations OOD : de 0,144 à 0,199 (+38 %) pour l'Île-de-France avec NUTS grâce à la hiérarchie
+régionale, de 0,148 à 0,202 (+37 %) pour les jeunes conducteurs. ADVI, qui sous-estime <span class="m">σ<sub>u</sub></span>, ne voit
+presque pas le signal régional (+7 %). Chez les jeunes, l'incertitude augmente parce que ces contrats ont d'autres
+caractéristiques rares (bonus-malus élevé), pas parce que le modèle sait que leur âge est hors du train : la classe
+d'âge inconnue reçoit l'effet de la référence. Elle reste petite devant l'aléa (environ 0,005 pour une probabilité de
+0,04) et ne compense pas le biais.</p>
+
+<div class="row">
+<figure><img src="fig/17b_couverture_shift_age.png"><div class="caption"><b>Figure 8.</b> Couverture à 90 % chez les jeunes conducteurs : ID, OOD, OOD pondéré.</div></figure>
+<figure><img src="fig/25_bayes_incertitude_epistemique.png"><div class="caption"><b>Figure 9.</b> Incertitude épistémique : distribution sur le test (gauche) et plus grande pour les marques rares (droite).</div></figure>
+</div>
+
+<!-- =============================================================== 7 -->
+<h2><span class="n">7</span>Analyse critique<span class="who">Membres 1 et 2</span></h2>
+<ol>
+<li><b>Hypothèses de la décomposition.</b> <span class="m">E[S] = E[N]E[Y]</span> suppose l'indépendance entre nombre et coût
+des sinistres ; un modèle Tweedie ou un modèle joint permettrait de la tester.</li>
+<li><b>La loi Gamma est mal adaptée à la sévérité.</b> Elle ne reproduit ni le pic forfaitaire à 1 172 € ni la queue
+lourde (quantile à 99 % de 10 826 € simulé contre 16 367 € observé). Un mélange (masse en 1 172 €, Gamma, Pareto pour la
+queue) serait plus fidèle ; la prédiction conforme corrige la couverture sans corriger la forme de la loi.</li>
+<li><b>Sur-dispersion de la fréquence.</b> La Poisson suppose variance = moyenne ; une binomiale négative ou un effet
+aléatoire par assuré représenterait l'hétérogénéité restante.</li>
+<li><b>Écrêtage à 200 000 €.</b> Il stabilise l'estimation mais sous-estime précisément les sinistres qui pèsent le plus
+pour un assureur.</li>
+<li><b>Sous-échantillon et approximations bayésiennes.</b> NUTS n'utilise que 50 000 contrats sur 406 807 : son
+incertitude épistémique est surestimée (environ <span class="m">√8 ≈ 2,8</span> fois) et la comparaison avec le GLM mélange
+l'effet de la méthode et celui de la taille des données. ADVI <i>mean-field</i> sous-estime les variances et son signal
+d'alerte sous shift est cinq fois plus faible ; une approximation <i>full-rank</i> ou un flot normalisant corrigerait en
+partie. Seule la région est hiérarchique : des effets lisses ou hiérarchiques sur l'âge étendraient la protection.</li>
+<li><b>Les garanties conformes sont marginales et conditionnées à l'échangeabilité.</b> Elles valent en moyenne sur les
+sinistres et sur les découpages, pas pour chaque groupe (18–20 ans à 49 % avec une marge fixe) ni pour un individu ; Mondrian
+corrige un découpage choisi à l'avance, au prix de largeurs instables dans les petits groupes. Sous shift,
+l'échangeabilité est violée et la pondération n'aide que si les populations se recouvrent.</li>
+<li><b>Mesures de calibration.</b> L'ECE dépend du découpage en groupes (nous utilisons des groupes de même effectif) et
+reste faible par construction quand les probabilités sont petites ; nous la complétons par Brier, NLL et le rapport
+prédit/observé. Temperature et Platt corrigent la population connue, pas un changement de population.</li>
+<li><b>Échantillons limités.</b> Les couvertures par groupe reposent parfois sur une centaine de sinistres (±6 points de
+fluctuation) ; les conclusions par tranche d'âge doivent être lues avec ces marges.</li>
+</ol>
+
+<!-- =============================================================== 8 -->
+<h2><span class="n">8</span>Reproductibilité</h2>
+<p>Le dépôt contient le code (<code>src/</code>), six notebooks à exécuter dans l'ordre, plus de 40 tests automatiques
+(<code>pytest</code>), un environnement conda (<code>environment.yml</code>) et des scripts d'installation et d'exécution pour Windows,
+macOS et Linux. Les données sont téléchargées automatiquement depuis OpenML. La graine aléatoire est fixée dans
+<code>src/config.py</code> et utilisée partout. Les modèles écrivent leurs prédictions dans un format commun
+(<code>results/predictions/</code>) que lisent les notebooks de calibration, de prédiction conforme et de shift, ainsi
+qu'une interface Streamlit (simulateur d'assuré et résultats interactifs). Les résultats NUTS peuvent varier très
+légèrement selon la plateforme et la version de PyMC.</p>
+
+<!-- =============================================================== 9 -->
+<h2><span class="n">9</span>Conclusion</h2>
+<p>Sur un problème réel où 96 % des observations sont nulles et où les coûts ont une queue lourde, les quatre modèles,
+du GLM au modèle bayésien hiérarchique, prédisent pratiquement la même chose et annoncent des probabilités de sinistre
+bien calibrées. Leurs fourchettes de coût, en revanche, ne tiennent pas leur promesse. La prédiction conforme fournit
+la garantie de couverture qui manque, indépendamment du modèle, et le choix du score compte : l'échelle logarithmique
+donne des fourchettes adaptées à chaque assuré, et Mondrian étend la garantie aux groupes rares. Ces garanties
+reposent toutefois sur l'échangeabilité : face à une population jamais vue, comme les jeunes conducteurs, le modèle
+sous-estime le risque et la couverture baisse, ce que ni la recalibration, ni la pondération, ni l'incertitude
+épistémique ne corrigent entièrement. En pratique, cela plaide pour surveiller le décalage entre populations (AUC
+d'un classifieur ID/OOD), recalibrer avec des données récentes de la nouvelle population, et utiliser l'incertitude
+épistémique comme signal d'alerte plutôt que comme correction.</p>
+
+<h2>Références</h2>
+<ul class="refs">
+<li>Dutang, C. et Charpentier, A. <i>CASdatasets: Insurance datasets</i> (freMTPL2freq, freMTPL2sev), via OpenML 41214 et 41215.</li>
+<li>Wüthrich, M. V. et Merz, M. (2023). <i>Statistical Foundations of Actuarial Learning and its Applications</i>. Springer.</li>
+<li>Angelopoulos, A. N. et Bates, S. (2023). Conformal prediction: a gentle introduction. <i>Foundations and Trends in Machine Learning</i>.</li>
+<li>Romano, Y., Patterson, E. et Candès, E. (2019). Conformalized quantile regression. <i>NeurIPS</i>.</li>
+<li>Tibshirani, R. J., Foygel Barber, R., Candès, E. et Ramdas, A. (2019). Conformal prediction under covariate shift. <i>NeurIPS</i>.</li>
+<li>Guo, C., Pleiss, G., Sun, Y. et Weinberger, K. Q. (2017). On calibration of modern neural networks. <i>ICML</i>.</li>
+<li>Hoffman, M. D. et Gelman, A. (2014). The No-U-Turn Sampler. <i>JMLR</i> ; Kucukelbir, A. et al. (2017). Automatic differentiation variational inference. <i>JMLR</i>.</li>
+</ul>
+
+</body>
+</html>
